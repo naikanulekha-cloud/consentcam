@@ -276,6 +276,7 @@ function detectFaces() {
     ctx.restore();
 
     const results = detector.detectForVideo(video, performance.now());
+    console.log("Faces detected:", results.detections.length);
 
     for (const detection of results.detections) {
         const box = detection.boundingBox;
