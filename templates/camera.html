@@ -211,5 +211,98 @@ startBtn.addEventListener("click", startRecording);
 stopBtn.addEventListener("click", stopRecording);
 recordBtn.addEventListener("click", () => isRecording ? stopRecording() : startRecording());
 </script>
+
+    <script type="module">
+import {
+    FaceDetector,
+    FilesetResolver
+} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+
+const video = document.getElementById("preview");
+const canvas = document.getElementById("blurCanvas");
+const ctx = canvas.getContext("2d");
+
+let detector;
+
+async function initializeFaceDetection() {
+    try {
+        const vision = await FilesetResolver.forVisionTasks(
+            "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+        );
+
+        detector = await FaceDetector.createFromOptions(vision, {
+            baseOptions: {
+                modelAssetPath:
+                    "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite"
+            },
+            runningMode: "VIDEO"
+        });
+
+        detectFaces();
+    } catch (error) {
+        console.error("Face detection error:", error);
+        message.textContent = "Face detection could not start.";
+    }
+}
+
+function detectFaces() {
+    if (!detector || video.readyState < 2) {
+        requestAnimationFrame(detectFaces);
+        return;
+    }
+
+    const width = video.videoWidth;
+    const height = video.videoHeight;
+
+    if (!width || !height) {
+        requestAnimationFrame(detectFaces);
+        return;
+    }
+
+    canvas.width = width;
+    canvas.height = height;
+
+    const temp = document.createElement("canvas");
+    temp.width = width;
+    temp.height = height;
+
+    const tempCtx = temp.getContext("2d");
+    tempCtx.drawImage(video, 0, 0, width, height);
+
+    ctx.save();
+    ctx.translate(width, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(temp, 0, 0);
+    ctx.restore();
+
+    const results = detector.detectForVideo(video, performance.now());
+
+    for (const detection of results.detections) {
+        const box = detection.boundingBox;
+
+        const x = width - (box.originX + box.width);
+        const y = box.originY;
+
+        ctx.save();
+        ctx.filter = "blur(25px)";
+        ctx.drawImage(
+            temp,
+            box.originX,
+            y,
+            box.width,
+            box.height,
+            x - 10,
+            y - 10,
+            box.width + 20,
+            box.height + 20
+        );
+        ctx.restore();
+    }
+
+    requestAnimationFrame(detectFaces);
+}
+
+initializeFaceDetection();
+</script>
 </body>
 </html>
