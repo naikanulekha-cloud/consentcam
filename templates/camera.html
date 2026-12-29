@@ -149,7 +149,7 @@ async function startCamera() {
             audio: true
         });
         preview.srcObject = cameraStream;
-        message.textContent = "Camera connected. Privacy blur is not active yet.";
+        message.textContent = "Camera connected. Starting privacy protection...";
     } catch (err) {
         message.textContent = "Camera access failed. Allow camera and microphone access, then reload. " + err.message;
     }
@@ -303,6 +303,8 @@ function detectFaces() {
 }
 
 initializeFaceDetection();
+
+        console.log("MediaPipe face detection started");
 </script>
 </body>
 </html>
