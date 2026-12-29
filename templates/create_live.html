@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Live - ConsentCam</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; --border: #334155; }
+    body.theme-light { --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #475569; --accent: #0284c7; --border: #cbd5e1; }
+    body.theme-neon  { --bg: #090d16; --card: #111827; --text: #e2e8f0; --muted: #94a3b8; --accent: #22d3ee; --border: #1e293b; }
+    body.theme-warm  { --bg: #1c1917; --card: #292524; --text: #fafaf9; --muted: #a8a29e; --accent: #fb923c; --border: #44403c; }
+
+    body {
+      margin: 0; font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg); color: var(--text);
+      display: flex; justify-content: center; padding: 2rem 1rem;
+    }
+    .card {
+      width: 100%; max-width: 560px; background: var(--card);
+      border: 1px solid var(--border); border-radius: 14px; padding: 1.75rem;
+    }
+    h1 { margin: 0 0 0.35rem; font-size: 1.5rem; }
+    p.sub { margin: 0 0 1.5rem; color: var(--muted); font-size: 0.92rem; }
+    .field { margin-bottom: 1.15rem; }
+    label { display: block; font-weight: 600; margin-bottom: 0.4rem; font-size: 0.9rem; }
+    input[type="text"], select {
+      width: 100%; box-sizing: border-box; padding: 0.65rem 0.8rem;
+      border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 0.95rem;
+    }
+    .radio-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    .radio-card {
+      border: 1px solid var(--border); border-radius: 10px; padding: 0.8rem;
+      cursor: pointer; background: var(--bg);
+    }
+    .radio-card input { margin-right: 0.4rem; }
+    .radio-card small { display: block; color: var(--muted); margin-top: 0.25rem; }
+    .private-box {
+      border-left: 3px solid var(--accent); padding-left: 0.9rem; margin-top: 0.75rem;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    .actions { display: flex; gap: 0.75rem; margin-top: 1.5rem; }
+    button.primary {
+      flex: 1; padding: 0.75rem 1rem; border: none; border-radius: 8px;
+      background: var(--accent); color: #0f172a; font-weight: 700; cursor: pointer;
+    }
+    a.secondary {
+      padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid var(--border);
+      color: var(--text); text-decoration: none; font-weight: 600;
+    }
+  </style>
+</head>
+<body class="theme-{{ current_theme | default('dark') }}">
+  <div class="card">
+    <h1>Create Live Session</h1>
+    <p class="sub">Signed in as <strong>{{ username }}</strong>. Configure visibility, mode, and stream look.</p>
+
+    <form method="POST" action="{{ url_for('create_live') }}">
+      <div class="field">
+        <label for="stream_name">Stream Name</label>
+        <input type="text" id="stream_name" name="stream_name" value="ConsentCam Live" maxlength="60" required />
+      </div>
+
+      <div class="field">
+        <label>Stream Visibility</label>
+        <div class="radio-row">
+          <label class="radio-card">
+            <input type="radio" name="visibility" value="public" onchange="togglePrivateFields()" />
+            <strong>Public Live</strong>
+            <small>Anyone with the link can watch. Unconsented faces still blur.</small>
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="visibility" value="private" checked onchange="togglePrivateFields()" />
+            <strong>Private Live</strong>
+            <small>Requires an access code or approved viewer ID.</small>
+          </label>
+        </div>
+
+        <div id="private-fields" class="private-box">
+          <div class="field">
+            <label for="access_code">Private Access Code</label>
+            <input type="text" id="access_code" name="access_code" placeholder="e.g. DEMO2026" maxlength="32" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="allowed_viewers">Allowed Viewers (optional, comma-separated)</label>
+            <input type="text" id="allowed_viewers" name="allowed_viewers" placeholder="alice@example.com, bob" />
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="session_mode">Session Mode</label>
+        <select id="session_mode" name="session_mode">
+          <option value="live_and_record" selected>Live Stream + Record Simultaneously</option>
+          <option value="live_only">Live Stream Only</option>
+          <option value="record_only">Record Videos Only</option>
+        </select>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="avatar">Host Avatar</label>
+          <select id="avatar" name="avatar">
+            {% for av in avatars %}
+              <option value="{{ av }}" {% if av == current_avatar %}selected{% endif %}>{{ av | capitalize }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="theme">Stream Theme</label>
+          <select id="theme" name="theme" onchange="document.body.className='theme-' + this.value">
+            {% for th in themes %}
+              <option value="{{ th }}" {% if th == current_theme %}selected{% endif %}>{{ th | capitalize }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="actions">
+        <a class="secondary" href="{{ url_for('dashboard') }}">Cancel</a>
+        <button type="submit" class="primary">Launch Session</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    function togglePrivateFields() {
+      const isPrivate = document.querySelector('input[name="visibility"]:checked').value === "private";
+      document.getElementById("private-fields").style.display = isPrivate ? "block" : "none";
+    }
+    togglePrivateFields();
+  </script>
+</body>
+</html>

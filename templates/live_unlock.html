@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Private Live Access - ConsentCam</title>
+  <style>
+    body {
+      margin: 0; font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a; color: #f8fafc;
+      display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 1rem;
+    }
+    .box {
+      width: 100%; max-width: 400px; background: #1e293b;
+      border: 1px solid #334155; border-radius: 14px; padding: 1.5rem;
+    }
+    .err { background: #7f1d1d; color: #fecaca; padding: 0.6rem 0.8rem; border-radius: 8px; margin-bottom: 1rem; font-size: 0.9rem; }
+    label { display: block; font-size: 0.88rem; font-weight: 600; margin: 0.75rem 0 0.3rem; }
+    input {
+      width: 100%; box-sizing: border-box; padding: 0.65rem 0.75rem;
+      border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #f8fafc;
+    }
+    button {
+      width: 100%; margin-top: 1.1rem; padding: 0.75rem; border: none;
+      border-radius: 8px; background: #38bdf8; color: #0f172a; font-weight: 700; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2 style="margin-top:0;">Private Live Session</h2>
+    <p style="color:#94a3b8; font-size:0.9rem;">Enter the session access code or your approved viewer ID to join.</p>
+    {% if error %}
+      <div class="err">{{ error }}</div>
+    {% endif %}
+    <form method="POST" action="{{ url_for('live_room', token=token) }}">
+      <label for="access_code">Access Code</label>
+      <input type="text" id="access_code" name="access_code" placeholder="Enter code" />
+
+      <label for="viewer_id">Or Approved Username / Email</label>
+      <input type="text" id="viewer_id" name="viewer_id" placeholder="e.g. alice@example.com" />
+
+      <button type="submit">Join Live Stream</button>
+    </form>
+  </div>
+</body>
+</html>

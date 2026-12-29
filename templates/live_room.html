@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ stream_name }} | ConsentCam Live</title>
+<style>
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #171326;
+    color: #F4F0FA;
+    min-height: 100vh;
+}
+body.theme-light { background: #f1f5f9; color: #0f172a; }
+body.theme-neon  { background: #090d16; color: #e2e8f0; }
+body.theme-warm  { background: #1c1917; color: #fafaf9; }
+
+header {
+    height: 64px;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #201B32;
+    border-bottom: 1px solid #352D4D;
+    gap: 12px;
+}
+.logo {
+    font-size: 20px;
+    font-weight: bold;
+    text-decoration: none;
+    color: #F4F0FA;
+}
+.logo span { color: #A78BFA; }
+.badges {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.badge {
+    background: #242039;
+    border: 1px solid #38314C;
+    padding: 7px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: bold;
+    color: #F4F0FA;
+}
+.badge-live {
+    background: #F43F5E;
+    color: #fff;
+    border: none;
+}
+.back-btn {
+    background: #352D4D;
+    color: #F4F0FA;
+    text-decoration: none;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.room-layout {
+    max-width: 1320px;
+    margin: 22px auto;
+    padding: 0 18px;
+    display: grid;
+    grid-template-columns: 1.7fr 1fr;
+    gap: 20px;
+    align-items: start;
+}
+@media (max-width: 950px) {
+    .room-layout { grid-template-columns: 1fr; }
+}
+
+.video-panel {
+    background: #242039;
+    border: 1px solid #38314C;
+    border-radius: 18px;
+    padding: 16px;
+    color: #F4F0FA;
+}
+.video-box {
+    width: 100%;
+    height: 490px;
+    background: #000;
+    border-radius: 14px;
+    overflow: hidden;
+    position: relative;
+}
+.video-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.stream-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.stream-meta h1 {
+    margin: 0;
+    font-size: 20px;
+}
+.btn-copy {
+    background: #A78BFA;
+    color: #171326;
+    border: none;
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 13px;
+}
+.btn-end {
+    background: #512B3C;
+    color: #FFB4C2;
+    border: none;
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+/* CHAT PANEL */
+.chat-panel {
+    background: #242039;
+    border: 1px solid #38314C;
+    border-radius: 18px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    height: 610px;
+    color: #F4F0FA;
+}
+.chat-panel h2 {
+    margin: 0 0 10px;
+    font-size: 17px;
+}
+.chat-feed {
+    flex: 1;
+    overflow-y: auto;
+    background: #171326;
+    border: 1px solid #38314C;
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.chat-msg {
+    background: #242039;
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+}
+.chat-sender {
+    font-weight: bold;
+    color: #69E6BD;
+    margin-bottom: 3px;
+}
+.chat-sender.host { color: #A78BFA; }
+.chat-gif {
+    max-width: 160px;
+    border-radius: 8px;
+    margin-top: 6px;
+    display: block;
+}
+.gif-bar {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+}
+.gif-btn {
+    background: #302A46;
+    color: #F4F0FA;
+    border: 1px solid #48405B;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    font-weight: bold;
+}
+.chat-form {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+.chat-form input {
+    flex: 1;
+    min-width: 0;
+    background: #171326;
+    color: #F4F0FA;
+    border: 1px solid #48405B;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+}
+.btn-send {
+    background: #69E6BD;
+    color: #171326;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+}
+</style>
+</head>
+<body class="theme-{{ theme|default('dark') }}">
+
+<header>
+    <a href="/dashboard" class="logo">🛡️ Consent<span>Cam</span></a>
+    <div class="badges">
+        <span class="badge badge-live">● LIVE</span>
+        <span class="badge">{{ visibility|upper }}</span>
+        <span class="badge">Host: {{ avatar|capitalize }}</span>
+        <span class="badge">👁️ <span id="viewerCount">{{ viewer_count }}</span> watching</span>
+        {% if is_host %}
+            <a href="/dashboard" class="back-btn">← Dashboard</a>
+        {% endif %}
+    </div>
+</header>
+
+<div class="room-layout">
+    <div class="video-panel">
+        <div class="video-box">
+            <img src="/video_feed" alt="ConsentCam Live Stream">
+        </div>
+        <div class="stream-meta">
+            <h1>{{ stream_name }}</h1>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn-copy" onclick="copyRoomLink()">🔗 Copy Live Link</button>
+                {% if is_host %}
+                <form method="POST" action="/end_session/{{ token }}" style="margin:0;">
+                    <button type="submit" class="btn-end">End Live</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <aside class="chat-panel">
+        <h2>💬 Live Comments & GIFs</h2>
+        <div class="chat-feed" id="chatFeed"></div>
+
+        {% if not is_host %}
+        <input type="text" id="guestName" placeholder="Your display name (optional)" style="margin-top:8px; background:#171326; color:#F4F0FA; border:1px solid #48405B; padding:8px 10px; border-radius:8px; font-size:12px;">
+        {% endif %}
+
+        <div class="gif-bar">
+            {% for g in preset_gifs %}
+                <button type="button" class="gif-btn" onclick="sendPresetGif('{{ g.id }}')">GIF: {{ g.label }}</button>
+            {% endfor %}
+        </div>
+
+        <form class="chat-form" onsubmit="sendChat(event)">
+            <input type="text" id="chatInput" placeholder="Write a comment..." maxlength="240">
+            <button type="submit" class="btn-send">Send</button>
+        </form>
+    </aside>
+</div>
+
+<script>
+const TOKEN = "{{ token }}";
+let lastMsgId = 0;
+
+function copyRoomLink() {
+    navigator.clipboard.writeText(window.location.href).then(() => alert("Live stream link copied!"));
+}
+
+async function pollHeartbeat() {
+    try {
+        const res = await fetch(`/api/live/${TOKEN}/heartbeat`, { method: "POST" });
+        if (res.ok) {
+            const data = await res.json();
+            document.getElementById("viewerCount").textContent = data.viewer_count;
+        }
+    } catch (e) {}
+}
+
+async function pollChat() {
+    try {
+        const res = await fetch(`/api/chat/${TOKEN}?after_id=${lastMsgId}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const feed = document.getElementById("chatFeed");
+        for (const msg of (data.messages || [])) {
+            lastMsgId = Math.max(lastMsgId, msg.id);
+            const item = document.createElement("div");
+            item.className = "chat-msg";
+
+            const sender = document.createElement("div");
+            sender.className = "chat-sender " + (msg.sender_role === "host" ? "host" : "");
+            sender.textContent = msg.sender_name + (msg.sender_role === "host" ? " (Host)" : "");
+            item.appendChild(sender);
+
+            if (msg.message) {
+                const body = document.createElement("div");
+                body.textContent = msg.message;
+                item.appendChild(body);
+            }
+            if (msg.gif_url) {
+                const img = document.createElement("img");
+                img.src = msg.gif_url;
+                img.className = "chat-gif";
+                item.appendChild(img);
+            }
+            feed.appendChild(item);
+            feed.scrollTop = feed.scrollHeight;
+        }
+    } catch (e) {}
+}
+
+async function sendChat(e) {
+    e.preventDefault();
+    const input = document.getElementById("chatInput");
+    const guestEl = document.getElementById("guestName");
+    const text = input.value.trim();
+    if (!text) return;
+
+    await fetch(`/api/chat/${TOKEN}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            message: text,
+            sender_name: guestEl ? guestEl.value.trim() : ""
+        })
+    });
+    input.value = "";
+    pollChat();
+}
+
+async function sendPresetGif(presetId) {
+    const guestEl = document.getElementById("guestName");
+    await fetch(`/api/chat/${TOKEN}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            preset_gif: presetId,
+            sender_name: guestEl ? guestEl.value.trim() : ""
+        })
+    });
+    pollChat();
+}
+
+pollChat();
+setInterval(pollChat, 2000);
+setInterval(pollHeartbeat, 5000);
+</script>
+
+</body>
+</html>

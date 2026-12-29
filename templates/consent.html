@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Participant Consent | ConsentCam</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: #171326;
+            color: #F3F4F6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .card {
+            background: #242039;
+            border: 1px solid rgba(167, 139, 250, 0.22);
+            border-radius: 20px;
+            width: 100%;
+            max-width: 420px;
+            padding: 28px 22px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+            text-align: center;
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #A78BFA;
+            margin-bottom: 18px;
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(105, 230, 189, 0.14);
+            color: #69E6BD;
+            border: 1px solid rgba(105, 230, 189, 0.35);
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 14px;
+        }
+
+        .badge-danger {
+            background: rgba(248, 113, 113, 0.14);
+            color: #FCA5A5;
+            border-color: rgba(248, 113, 113, 0.35);
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            color: #FFFFFF;
+        }
+
+        .subtitle {
+            font-size: 0.95rem;
+            color: #CBD5E1;
+            line-height: 1.5;
+            margin-bottom: 22px;
+        }
+
+        .host-box {
+            background: #1B172E;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 22px;
+            font-size: 0.92rem;
+            color: #E2E8F0;
+        }
+
+        .host-box strong {
+            color: #69E6BD;
+        }
+
+        .privacy-note {
+            font-size: 0.8rem;
+            color: #94A3B8;
+            line-height: 1.45;
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px 18px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.12s ease, opacity 0.15s ease;
+            margin-bottom: 12px;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .btn-consent {
+            background: #69E6BD;
+            color: #0F172A;
+        }
+
+        .btn-primary {
+            background: #A78BFA;
+            color: #130F26;
+        }
+
+        .btn-decline {
+            background: rgba(248, 113, 113, 0.16);
+            color: #FCA5A5;
+            border: 1px solid rgba(248, 113, 113, 0.35);
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: #CBD5E1;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+        }
+
+        .camera-wrap {
+            position: relative;
+            width: 240px;
+            height: 240px;
+            margin: 0 auto 18px auto;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 3px solid #69E6BD;
+            background: #120F20;
+            box-shadow: 0 0 24px rgba(105, 230, 189, 0.2);
+        }
+
+        video, canvas {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+        }
+
+        #canvas {
+            display: none;
+        }
+
+        .status-msg {
+            font-size: 0.9rem;
+            min-height: 22px;
+            margin: 8px 0 16px 0;
+            color: #69E6BD;
+            font-weight: 500;
+        }
+
+        .status-error {
+            color: #FCA5A5;
+        }
+
+        .divider {
+            height: 1px;
+            background: rgba(255, 255, 255, 0.08);
+            margin: 18px 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div class="brand">🛡️ ConsentCam</div>
+
+    {% if invalid_link %}
+        <div class="badge badge-danger">Invalid Link</div>
+        <h1>Link Not Found</h1>
+        <p class="subtitle">This consent link is invalid or has expired. Ask the host for a new QR code.</p>
+
+    {% elif session_ended %}
+        <div class="badge badge-danger">Session Ended</div>
+        <h1>Session Closed</h1>
+        <p class="subtitle">
+            <strong>{{ host_username }}</strong> has ended this recording session. No further consent is needed.
+        </p>
+
+    {% elif consent_given is none %}
+        <div class="badge">Live Privacy Protection</div>
+        <h1>Recording Consent</h1>
+        <div class="host-box">
+            <strong>{{ host_username }}</strong> is requesting permission to show your face unblurred in their live stream/recording.
+        </div>
+        <p class="subtitle">
+            If you decline or do nothing, your face will automatically remain <strong>blurred</strong>.
+        </p>
+
+        <form method="POST">
+            <input type="hidden" name="choice" value="yes">
+            <button type="submit" class="btn btn-consent">✓ I Give Consent</button>
+        </form>
+
+        <form method="POST">
+            <input type="hidden" name="choice" value="no">
+            <button type="submit" class="btn btn-decline">✕ Decline (Keep Me Blurred)</button>
+        </form>
+
+        <p class="privacy-note">
+            Your face selfie is only converted into a temporary mathematical feature during this session and is never saved as a photo. You can withdraw consent anytime.
+        </p>
+
+    {% elif consent_given %}
+        <div class="badge">Consent Granted</div>
+        <h1>Verify Your Face</h1>
+        <p class="subtitle">
+            Capture a quick selfie so <strong>{{ host_username }}</strong>'s camera can unblur you.
+        </p>
+
+        <div class="camera-wrap">
+            <video id="camera" autoplay playsinline></video>
+            <canvas id="canvas" width="320" height="320"></canvas>
+        </div>
+
+        <p id="message" class="status-msg">Align your face and tap Capture Selfie</p>
+
+        <button type="button" id="captureButton" class="btn btn-primary">📸 Capture Selfie</button>
+        <button type="button" id="retakeButton" class="btn btn-ghost" style="display:none;">↺ Retake Photo</button>
+        <button type="button" id="registerButton" class="btn btn-consent" disabled>✓ Confirm & Unblur Me</button>
+
+        <div class="divider"></div>
+
+        <form method="POST">
+            <input type="hidden" name="choice" value="withdraw">
+            <button type="submit" class="btn btn-decline">Withdraw Consent & Re-Blur</button>
+        </form>
+
+        <script>
+            const video = document.getElementById("camera");
+            const canvas = document.getElementById("canvas");
+            const captureButton = document.getElementById("captureButton");
+            const retakeButton = document.getElementById("retakeButton");
+            const registerButton = document.getElementById("registerButton");
+            const message = document.getElementById("message");
+
+            let capturedBlob = null;
+
+            navigator.mediaDevices.getUserMedia({
+                video: { facingMode: "user" }
+            })
+            .then(function(stream) {
+                video.srcObject = stream;
+            })
+            .catch(function(error) {
+                message.classList.add("status-error");
+                message.innerText = "Camera permission is required on your phone.";
+                console.error(error);
+            });
+
+            captureButton.addEventListener("click", function() {
+                const context = canvas.getContext("2d");
+                context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+                video.style.display = "none";
+                canvas.style.display = "block";
+                captureButton.style.display = "none";
+                retakeButton.style.display = "block";
+
+                canvas.toBlob(function(blob) {
+                    capturedBlob = blob;
+                    registerButton.disabled = false;
+                    message.classList.remove("status-error");
+                    message.innerText = "Selfie ready! Tap Confirm & Unblur Me.";
+                }, "image/jpeg", 0.92);
+            });
+
+            retakeButton.addEventListener("click", function() {
+                capturedBlob = null;
+                registerButton.disabled = true;
+                canvas.style.display = "none";
+                video.style.display = "block";
+                retakeButton.style.display = "none";
+                captureButton.style.display = "block";
+                message.classList.remove("status-error");
+                message.innerText = "Align your face and tap Capture Selfie";
+            });
+
+            registerButton.addEventListener("click", async function() {
+                if (!capturedBlob) {
+                    message.classList.add("status-error");
+                    message.innerText = "Please capture your selfie first.";
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append("token", "{{ token }}");
+                formData.append("display_name", "Consented");
+                formData.append("image", new File([capturedBlob], "face.jpg", { type: "image/jpeg" }));
+
+                registerButton.disabled = true;
+                message.classList.remove("status-error");
+                message.innerText = "Registering your face...";
+
+                try {
+                    const response = await fetch("/register_face", {
+                        method: "POST",
+                        body: formData
+                    });
+
+                    const result = await response.text();
+                    if (response.ok) {
+                        message.classList.remove("status-error");
+                        message.innerText = "✓ " + result + " — You are now unblurred!";
+                    } else if (result.trim().toLowerCase().startsWith("<!doctype") || result.trim().startsWith("<html")) {
+                        message.classList.add("status-error");
+                        message.innerText = "Server error while registering face. Check your PC terminal.";
+                        registerButton.disabled = false;
+                    } else {
+                        message.classList.add("status-error");
+                        message.innerText = result || "No face detected. Try retaking.";
+                        registerButton.disabled = false;
+                    }
+                } catch (error) {
+                    message.classList.add("status-error");
+                    message.innerText = "Network error. Could not register face.";
+                    registerButton.disabled = false;
+                }
+            });
+        </script>
+
+    {% else %}
+        <div class="badge badge-danger">Consent Declined / Withdrawn</div>
+        <h1>You Are Blurred</h1>
+        <p class="subtitle">
+            Your consent has been recorded as declined/withdrawn. Your face remains blurred on <strong>{{ host_username }}</strong>'s camera.
+        </p>
+
+        <form method="POST">
+            <input type="hidden" name="choice" value="yes">
+            <button type="submit" class="btn btn-ghost">Change Mind & Give Consent</button>
+        </form>
+    {% endif %}
+</div>
+
+</body>
+</html>

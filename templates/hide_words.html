@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Hide Words (Lens Blur) | ConsentCam</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+        body { background: #06090F; color: #F8FAFC; min-height: 100vh; }
+        .layout { display: flex; min-height: 100vh; }
+        .sidebar { width: 260px; background: rgba(10, 15, 29, 0.9); padding: 24px 18px; position: fixed; height: 100vh; border-right: 1px solid rgba(45, 212, 191, 0.14); display: flex; flex-direction: column; }
+        .profile-box { display: flex; align-items: center; gap: 12px; background: rgba(15, 23, 42, 0.72); padding: 12px; border-radius: 12px; border: 1px solid rgba(139, 92, 246, 0.25); margin-bottom: 24px; text-decoration: none; color: #F8FAFC; }
+        .avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #8B5CF6, #2DD4BF); color: #06090F; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .profile-name { font-weight: 600; font-size: 14px; }
+        .logo { font-size: 21px; font-weight: 800; margin-bottom: 24px; padding-left: 6px; }
+        .logo span { color: #2DD4BF; }
+        .menu-title { color: #64748B; font-size: 10px; margin: 0 0 10px 6px; letter-spacing: 2px; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+        .nav-link { display: flex; align-items: center; gap: 10px; padding: 12px 14px; margin-bottom: 6px; color: #94A3B8; text-decoration: none; border-radius: 10px; font-size: 14px; font-weight: 500; transition: all 0.2s; }
+        .nav-link:hover, .nav-link.active { background: rgba(45, 212, 191, 0.1); color: #2DD4BF; font-weight: 600; box-shadow: inset 3px 0 0 #2DD4BF; }
+        .sidebar-bottom { margin-top: auto; padding-top: 15px; border-top: 1px solid rgba(45, 212, 191, 0.12); }
+        .logout-link { display: block; padding: 11px 14px; color: #FDA4AF; text-decoration: none; border-radius: 10px; font-size: 14px; background: rgba(244, 63, 94, 0.1); border: 1px solid rgba(244, 63, 94, 0.25); text-align: center; font-weight: 600; }
+        .main { margin-left: 260px; padding: 32px; width: calc(100% - 260px); max-width: 1100px; }
+        h1 { font-size: 26px; font-weight: 800; margin-bottom: 6px; }
+        .sub { color: #94A3B8; font-size: 14px; margin-bottom: 24px; }
+        .card { background: rgba(15, 22, 34, 0.8); border: 1px solid rgba(148, 163, 184, 0.16); padding: 24px; border-radius: 16px; margin-bottom: 20px; }
+        .row { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+        input[type="text"] { flex: 1; min-width: 220px; background: #06090F; color: #F8FAFC; border: 1px solid rgba(45, 212, 191, 0.28); padding: 12px 14px; border-radius: 9px; outline: none; }
+        button { cursor: pointer; border: none; border-radius: 9px; padding: 12px 18px; font-weight: 700; }
+        .btn-mint { background: linear-gradient(135deg, #2DD4BF, #0EA5E9); color: #06090F; }
+        .btn-danger { background: rgba(244, 63, 94, 0.18); color: #FDA4AF; padding: 8px 14px; }
+        .word-item { display: flex; justify-content: space-between; align-items: center; background: #06090F; border: 1px solid rgba(148, 163, 184, 0.14); padding: 12px 16px; border-radius: 10px; margin-top: 10px; }
+        .msg { background: rgba(16, 185, 129, 0.14); color: #34D399; padding: 12px; border-radius: 10px; margin-bottom: 16px; }
+        .err { background: rgba(244, 63, 94, 0.14); color: #FDA4AF; padding: 12px; border-radius: 10px; margin-bottom: 16px; }
+        @media (max-width: 680px) { .layout { display: block; } .sidebar { position: relative; width: 100%; height: auto; } .main { margin-left: 0; width: 100%; padding: 18px; } }
+    </style>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <a href="/settings" class="profile-box">
+            <div class="avatar">{{ username[0]|upper }}</div>
+            <div class="profile-name">{{ username }}</div>
+        </a>
+        <div class="logo">🛡️ Consent<span>Cam</span></div>
+        <p class="menu-title">// NAVIGATION</p>
+        <a href="/dashboard" class="nav-link">⌂ Dashboard</a>
+        <a href="/camera" class="nav-link">🎥 Record Videos &amp; Link</a>
+        <a href="/recordings" class="nav-link">🎞️ Recorded Videos</a>
+        <a href="/blocked_words" class="nav-link">🔇 Block Words (Audio)</a>
+        <a href="/hide_words" class="nav-link active">🔤 Hide Words (Lens Blur)</a>
+        <a href="/settings" class="nav-link">⚙️ Settings</a>
+        <div class="sidebar-bottom"><a href="/logout" class="logout-link">Log Out</a></div>
+    </aside>
+    <main class="main">
+        <h1>🔤 Hide Words (Lens Blur)</h1>
+        <p class="sub">Lens blur is always active. Enter words or numbers to automatically blur them whenever they appear on camera.</p>
+        {% if message %}<div class="msg">{{ message }}</div>{% endif %}
+        {% if error %}<div class="err">{{ error }}</div>{% endif %}
+        <div class="card">
+            <h2 style="font-size:18px;">Add Words to Hide on Camera</h2>
+            <form method="POST" action="/hide_words" class="row">
+                <input type="text" name="word" placeholder="e.g. secret123, street address, wifi password (comma-separated)" required>
+                <button type="submit" class="btn-mint">+ Add Hide Word</button>
+            </form>
+            <h3 style="margin-top:22px; font-size:15px; color:#94A3B8;">Active Hidden Words ({{ words|length }})</h3>
+            {% if words %}
+                {% for w in words %}
+                    <div class="word-item">
+                        <strong>{{ w[1] }}</strong>
+                        <form method="POST" action="/delete_hidden_word/{{ w[0] }}">
+                            <button type="submit" class="btn-danger">Remove</button>
+                        </form>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p style="color:#64748B; margin-top:10px;">No hidden words added yet.</p>
+            {% endif %}
+        </div>
+    </main>
+</div>
+</body>
+</html>

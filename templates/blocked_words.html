@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Block Words (Audio) | ConsentCam</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+        body { background: #06090F; color: #F8FAFC; min-height: 100vh; }
+        .layout { display: flex; min-height: 100vh; }
+        .sidebar { width: 260px; background: rgba(10, 15, 29, 0.9); padding: 24px 18px; position: fixed; height: 100vh; border-right: 1px solid rgba(45, 212, 191, 0.14); display: flex; flex-direction: column; }
+        .profile-box { display: flex; align-items: center; gap: 12px; background: rgba(15, 23, 42, 0.72); padding: 12px; border-radius: 12px; border: 1px solid rgba(139, 92, 246, 0.25); margin-bottom: 24px; text-decoration: none; color: #F8FAFC; }
+        .avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #8B5CF6, #2DD4BF); color: #06090F; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .profile-name { font-weight: 600; font-size: 14px; }
+        .logo { font-size: 21px; font-weight: 800; margin-bottom: 24px; padding-left: 6px; }
+        .logo span { color: #2DD4BF; }
+        .menu-title { color: #64748B; font-size: 10px; margin: 0 0 10px 6px; letter-spacing: 2px; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+        .nav-link { display: flex; align-items: center; gap: 10px; padding: 12px 14px; margin-bottom: 6px; color: #94A3B8; text-decoration: none; border-radius: 10px; font-size: 14px; font-weight: 500; transition: all 0.2s; }
+        .nav-link:hover, .nav-link.active { background: rgba(45, 212, 191, 0.1); color: #2DD4BF; font-weight: 600; box-shadow: inset 3px 0 0 #2DD4BF; }
+        .sidebar-bottom { margin-top: auto; padding-top: 15px; border-top: 1px solid rgba(45, 212, 191, 0.12); }
+        .logout-link { display: block; padding: 11px 14px; color: #FDA4AF; text-decoration: none; border-radius: 10px; font-size: 14px; background: rgba(244, 63, 94, 0.1); border: 1px solid rgba(244, 63, 94, 0.25); text-align: center; font-weight: 600; }
+        .main { margin-left: 260px; padding: 32px; width: calc(100% - 260px); max-width: 1100px; }
+        .topbar { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 26px; }
+        .topbar h1 { font-size: 26px; font-weight: 800; }
+        .topbar p { color: #94A3B8; font-size: 14px; margin-top: 5px; }
+        .status-badge { padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+        .status-ready { background: rgba(16, 185, 129, 0.12); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.35); }
+        .status-loading { background: rgba(245, 158, 11, 0.12); color: #FBBF24; border: 1px solid rgba(245, 158, 11, 0.35); }
+        .message { padding: 12px 16px; border-radius: 10px; margin-bottom: 18px; font-size: 14px; }
+        .success { background: rgba(16, 185, 129, 0.14); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.3); }
+        .error { background: rgba(244, 63, 94, 0.14); color: #FDA4AF; border: 1px solid rgba(244, 63, 94, 0.3); }
+        .card { background: rgba(15, 22, 34, 0.8); border: 1px solid rgba(148, 163, 184, 0.16); padding: 25px; border-radius: 16px; margin-bottom: 20px; }
+        .card h2 { font-size: 18px; margin-bottom: 8px; }
+        .description { color: #94A3B8; font-size: 13px; margin-bottom: 16px; }
+        .add-form { display: flex; gap: 10px; max-width: 600px; flex-wrap: wrap; }
+        .add-form input { flex: 1; min-width: 220px; padding: 12px 14px; border-radius: 9px; border: 1px solid rgba(45, 212, 191, 0.28); background: #06090F; color: #F8FAFC; outline: none; }
+        button { padding: 12px 18px; border: none; border-radius: 9px; font-weight: 700; cursor: pointer; background: linear-gradient(135deg, #2DD4BF, #0EA5E9); color: #06090F; }
+        .mode-row { display: flex; gap: 12px; flex-wrap: wrap; }
+        .mode-btn { background: #06090F; color: #94A3B8; border: 1px solid rgba(148, 163, 184, 0.25); }
+        .mode-btn.selected { background: rgba(45, 212, 191, 0.12); color: #2DD4BF; border-color: #2DD4BF; }
+        .word-list { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+        .word-chip { display: inline-flex; align-items: center; gap: 10px; background: #06090F; border: 1px solid rgba(139, 92, 246, 0.35); padding: 8px 14px; border-radius: 999px; font-size: 14px; }
+        .remove-btn { background: rgba(244, 63, 94, 0.18); color: #FDA4AF; padding: 4px 10px; border-radius: 999px; font-size: 12px; }
+        @media (max-width: 680px) { .layout { display: block; } .sidebar { position: relative; width: 100%; height: auto; } .main { margin-left: 0; width: 100%; padding: 18px; } }
+    </style>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <a href="/settings" class="profile-box">
+            <div class="avatar">{{ username[0]|upper }}</div>
+            <div class="profile-name">{{ username }}</div>
+        </a>
+        <div class="logo">🛡️ Consent<span>Cam</span></div>
+        <p class="menu-title">// NAVIGATION</p>
+        <a href="/dashboard" class="nav-link">⌂ Dashboard</a>
+        <a href="/camera" class="nav-link">🎥 Record Videos &amp; Link</a>
+        <a href="/recordings" class="nav-link">🎞️ Recorded Videos</a>
+        <a href="/blocked_words" class="nav-link active">🔇 Block Words (Audio)</a>
+        <a href="/hide_words" class="nav-link">🔤 Hide Words (Lens Blur)</a>
+        <a href="/settings" class="nav-link">⚙️ Settings</a>
+        <div class="sidebar-bottom"><a href="/logout" class="logout-link">Log Out</a></div>
+    </aside>
+    <main class="main">
+        <div class="topbar">
+            <div>
+                <h1>Block Words (Audio)</h1>
+                <p>Manage sensitive words or phrases to automatically bleep or mute in your recordings.</p>
+            </div>
+            {% if filter_ready %}
+                <span class="status-badge status-ready">● SPEECH FILTER ACTIVE</span>
+            {% else %}
+                <span class="status-badge status-loading">● ENGINE INITIALIZING</span>
+            {% endif %}
+        </div>
+        {% if message %}<div class="message success">{{ message }}</div>{% endif %}
+        {% if error %}<div class="message error">{{ error }}</div>{% endif %}
+        <section class="card">
+            <h2>🎚️ Audio Censor Style</h2>
+            <p class="description">Choose how ConsentCam masks blocked words when spoken during a recording.</p>
+            <form method="POST" class="mode-row">
+                <input type="hidden" name="action" value="set_mode">
+                <button type="submit" name="censor_mode" value="bleep" class="mode-btn {% if censor_mode == 'bleep' %}selected{% endif %}">🔊 1000 Hz Censor Bleep</button>
+                <button type="submit" name="censor_mode" value="silence" class="mode-btn {% if censor_mode == 'silence' %}selected{% endif %}">🔇 Complete Silence Mute</button>
+            </form>
+        </section>
+        <section class="card">
+            <h2>➕ Add a Blocked Word or Phrase</h2>
+            <p class="description">Enter a single word, multi-word phrase, or comma-separated list.</p>
+            <form method="POST" class="add-form">
+                <input type="hidden" name="action" value="add">
+                <input type="text" name="word" placeholder="e.g. home address, secret project..." required>
+                <button type="submit">Add Word</button>
+            </form>
+        </section>
+        <section class="card">
+            <h2>🔇 Your Blocked Words ({{ words|length }})</h2>
+            <p class="description">Click Remove next to any word to take it off your filter list.</p>
+            {% if words|length == 0 %}
+                <p style="color:#64748B; font-size:14px;">No blocked words added yet.</p>
+            {% else %}
+                <div class="word-list">
+                    {% for item in words %}
+                    <div class="word-chip">
+                        <span>{{ item[1] }}</span>
+                        <form method="POST" action="/delete_blocked_word/{{ item[0] }}" style="margin:0;">
+                            <button type="submit" class="remove-btn">✕ Remove</button>
+                        </form>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </section>
+    </main>
+</div>
+</body>
+</html>

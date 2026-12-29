@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Settings | ConsentCam</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+        body { background: #06090F; color: #F8FAFC; min-height: 100vh; }
+        .layout { display: flex; min-height: 100vh; }
+        .sidebar { width: 260px; background: rgba(10, 15, 29, 0.9); padding: 24px 18px; position: fixed; height: 100vh; border-right: 1px solid rgba(45, 212, 191, 0.14); display: flex; flex-direction: column; }
+        .profile-box { display: flex; align-items: center; gap: 12px; background: rgba(15, 23, 42, 0.72); padding: 12px; border-radius: 12px; border: 1px solid rgba(139, 92, 246, 0.25); margin-bottom: 24px; text-decoration: none; color: #F8FAFC; }
+        .avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #8B5CF6, #2DD4BF); color: #06090F; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .profile-name { font-weight: 600; font-size: 14px; }
+        .logo { font-size: 21px; font-weight: 800; margin-bottom: 24px; padding-left: 6px; }
+        .logo span { color: #2DD4BF; }
+        .menu-title { color: #64748B; font-size: 10px; margin: 0 0 10px 6px; letter-spacing: 2px; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+        .nav-link { display: flex; align-items: center; gap: 10px; padding: 12px 14px; margin-bottom: 6px; color: #94A3B8; text-decoration: none; border-radius: 10px; font-size: 14px; font-weight: 500; transition: all 0.2s; }
+        .nav-link:hover, .nav-link.active { background: rgba(45, 212, 191, 0.1); color: #2DD4BF; font-weight: 600; box-shadow: inset 3px 0 0 #2DD4BF; }
+        .sidebar-bottom { margin-top: auto; padding-top: 15px; border-top: 1px solid rgba(45, 212, 191, 0.12); }
+        .logout-link { display: block; padding: 11px 14px; color: #FDA4AF; text-decoration: none; border-radius: 10px; font-size: 14px; background: rgba(244, 63, 94, 0.1); border: 1px solid rgba(244, 63, 94, 0.25); text-align: center; font-weight: 600; }
+        .main { margin-left: 260px; padding: 32px; width: calc(100% - 260px); max-width: 1100px; }
+        .topbar { margin-bottom: 26px; }
+        .topbar h1 { font-size: 26px; font-weight: 800; }
+        .topbar p { color: #94A3B8; font-size: 14px; margin-top: 4px; }
+        .message { padding: 13px 16px; border-radius: 10px; margin-bottom: 20px; font-size: 14px; }
+        .error { background: rgba(244, 63, 94, 0.14); color: #FDA4AF; border: 1px solid rgba(244, 63, 94, 0.3); }
+        .success { background: rgba(16, 185, 129, 0.14); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.3); }
+        .card { background: rgba(15, 22, 34, 0.8); border: 1px solid rgba(148, 163, 184, 0.16); padding: 25px; border-radius: 16px; margin-bottom: 20px; }
+        .card h2 { font-size: 18px; margin-bottom: 6px; }
+        .description { color: #94A3B8; font-size: 13px; margin-bottom: 16px; }
+        label { display: block; margin: 14px 0 6px; font-size: 13px; color: #CBD5E1; }
+        input { width: 100%; max-width: 450px; padding: 12px 14px; border-radius: 9px; border: 1px solid rgba(45, 212, 191, 0.28); background: #06090F; color: #F8FAFC; outline: none; }
+        button { display: block; margin-top: 18px; padding: 12px 20px; border: none; border-radius: 9px; font-weight: 700; cursor: pointer; background: linear-gradient(135deg, #2DD4BF, #0EA5E9); color: #06090F; }
+        .danger-card { border-color: rgba(244, 63, 94, 0.35); }
+        .danger-btn { background: rgba(244, 63, 94, 0.22); color: #FDA4AF; border: 1px solid rgba(244, 63, 94, 0.45); }
+        @media (max-width: 680px) { .layout { display: block; } .sidebar { position: relative; width: 100%; height: auto; } .main { margin-left: 0; width: 100%; padding: 18px; } }
+    </style>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <a href="/settings" class="profile-box">
+            <div class="avatar">{{ username[0]|upper }}</div>
+            <div class="profile-name">{{ username }}</div>
+        </a>
+        <div class="logo">🛡️ Consent<span>Cam</span></div>
+        <p class="menu-title">// NAVIGATION</p>
+        <a href="/dashboard" class="nav-link">⌂ Dashboard</a>
+        <a href="/camera" class="nav-link">🎥 Record Videos &amp; Link</a>
+        <a href="/recordings" class="nav-link">🎞️ Recorded Videos</a>
+        <a href="/blocked_words" class="nav-link">🔇 Block Words (Audio)</a>
+        <a href="/hide_words" class="nav-link">🔤 Hide Words (Lens Blur)</a>
+        <a href="/settings" class="nav-link active">⚙️ Settings</a>
+        <div class="sidebar-bottom"><a href="/logout" class="logout-link">Log Out</a></div>
+    </aside>
+    <main class="main">
+        <div class="topbar">
+            <h1>Account &amp; General Settings</h1>
+            <p>Manage your ConsentCam profile, password, and account security.</p>
+        </div>
+        {% if error %}<div class="message error">{{ error }}</div>{% endif %}
+        {% if success %}<div class="message success">{{ success }}</div>{% endif %}
+        <section class="card">
+            <h2>👤 Profile Information</h2>
+            <p class="description">Your username is shown to participants when they scan your consent QR code.</p>
+            <form method="POST">
+                <input type="hidden" name="action" value="update_profile">
+                <label>Username</label>
+                <input type="text" name="username" value="{{ username }}" required>
+                <label>Email Address</label>
+                <input type="email" name="email" value="{{ email }}" required>
+                <button type="submit">Save Profile Changes</button>
+            </form>
+        </section>
+        <section class="card">
+            <h2>🔒 Security &amp; Password</h2>
+            <p class="description">Update your password. Must be at least 6 characters long.</p>
+            <form method="POST">
+                <input type="hidden" name="action" value="change_password">
+                <label>Current Password</label>
+                <input type="password" name="current_password" minlength="6" required>
+                <label>New Password</label>
+                <input type="password" name="new_password" minlength="6" required>
+                <label>Confirm New Password</label>
+                <input type="password" name="confirm_password" minlength="6" required>
+                <button type="submit">Change Password</button>
+            </form>
+        </section>
+        <section class="card">
+            <h2>🎨 Theme &amp; Privacy Defaults</h2>
+            <p class="description">Active Theme: <strong>ConsentCam Obsidian (Teal &amp; Violet)</strong><br>Face Template Retention: <strong>Temporary in-memory only (deleted immediately when a session ends).</strong></p>
+        </section>
+        <section class="card danger-card">
+            <h2>⚠️ Delete Account</h2>
+            <p class="description">Permanently delete your ConsentCam account and all associated consent sessions. This action cannot be undone.</p>
+            <form method="POST" onsubmit="return confirm('Are you sure you want to permanently delete your account?');">
+                <input type="hidden" name="action" value="delete_account">
+                <label>Enter your password to confirm deletion</label>
+                <input type="password" name="delete_password" required>
+                <button type="submit" class="danger-btn">Delete My Account</button>
+            </form>
+        </section>
+    </main>
+</div>
+</body>
+</html>

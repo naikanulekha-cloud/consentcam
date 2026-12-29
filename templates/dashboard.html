@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>ConsentCam Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+
+        body {
+            background: #06090F;
+            color: #F8FAFC;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* FLOATING BACKGROUND ORBS */
+        .bg-orbs {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 0;
+        }
+
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(85px);
+            opacity: 0.28;
+            animation: drift 14s ease-in-out infinite alternate;
+        }
+
+        .orb-1 {
+            width: 340px;
+            height: 340px;
+            background: #2DD4BF;
+            top: -80px;
+            left: 22%;
+        }
+
+        .orb-2 {
+            width: 420px;
+            height: 420px;
+            background: #8B5CF6;
+            bottom: -120px;
+            right: -60px;
+            animation-delay: -5s;
+            animation-duration: 18s;
+        }
+
+        .orb-3 {
+            width: 240px;
+            height: 240px;
+            background: #0EA5E9;
+            top: 45%;
+            left: 55%;
+            opacity: 0.16;
+            animation-delay: -9s;
+            animation-duration: 16s;
+        }
+
+        @keyframes drift {
+            0%   { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(45px, 35px) scale(1.12); }
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 260px;
+            background: rgba(10, 15, 29, 0.88);
+            backdrop-filter: blur(14px);
+            padding: 24px 18px;
+            position: fixed;
+            height: 100vh;
+            border-right: 1px solid rgba(45, 212, 191, 0.14);
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+        }
+
+        .profile-box {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(15, 23, 42, 0.72);
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(139, 92, 246, 0.25);
+            margin-bottom: 24px;
+            text-decoration: none;
+            color: #F8FAFC;
+            transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .profile-box:hover {
+            border-color: #2DD4BF;
+            transform: translateY(-2px);
+            box-shadow: 0 0 18px rgba(45, 212, 191, 0.22);
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #8B5CF6, #2DD4BF);
+            color: #06090F;
+            font-weight: 800;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 0 14px rgba(45, 212, 191, 0.4);
+        }
+
+        .profile-name {
+            font-weight: 600;
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .logo {
+            font-size: 21px;
+            font-weight: 800;
+            margin-bottom: 24px;
+            padding-left: 6px;
+            letter-spacing: -0.4px;
+        }
+
+        .logo span {
+            color: #2DD4BF;
+            text-shadow: 0 0 12px rgba(45, 212, 191, 0.45);
+        }
+
+        .menu-title {
+            color: #64748B;
+            font-size: 10px;
+            margin: 0 0 10px 6px;
+            letter-spacing: 2px;
+            font-weight: 700;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 14px;
+            margin-bottom: 6px;
+            color: #94A3B8;
+            text-decoration: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background: rgba(45, 212, 191, 0.1);
+            color: #2DD4BF;
+            font-weight: 600;
+            transform: translateX(3px);
+            box-shadow: inset 3px 0 0 #2DD4BF;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+            padding-top: 15px;
+            border-top: 1px solid rgba(45, 212, 191, 0.12);
+        }
+
+        .logout-link {
+            display: block;
+            padding: 11px 14px;
+            color: #FDA4AF;
+            text-decoration: none;
+            border-radius: 10px;
+            font-size: 14px;
+            background: rgba(244, 63, 94, 0.1);
+            border: 1px solid rgba(244, 63, 94, 0.25);
+            text-align: center;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .logout-link:hover {
+            background: rgba(244, 63, 94, 0.22);
+            box-shadow: 0 0 16px rgba(244, 63, 94, 0.25);
+        }
+
+        /* MAIN CONTENT */
+        .main {
+            margin-left: 260px;
+            padding: 32px;
+            width: calc(100% - 260px);
+            max-width: 1500px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 26px;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .topbar h1 {
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .topbar p {
+            color: #94A3B8;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(16, 185, 129, 0.1);
+            color: #34D399;
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            padding: 9px 16px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            box-shadow: 0 0 18px rgba(16, 185, 129, 0.18);
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #10B981;
+            box-shadow: 0 0 8px #10B981;
+            animation: pulse 1.8s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(1.3); }
+        }
+
+        /* HERO BANNER WITH HOVERING RADAR FIGURE */
+        .welcome {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(120deg, rgba(15, 23, 42, 0.88), rgba(30, 27, 75, 0.7));
+            border: 1px solid rgba(45, 212, 191, 0.28);
+            padding: 28px 32px;
+            border-radius: 20px;
+            margin-bottom: 26px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 24px;
+            flex-wrap: wrap;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        .welcome-left {
+            position: relative;
+            z-index: 2;
+            max-width: 600px;
+        }
+
+        .eyebrow {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 11px;
+            color: #2DD4BF;
+            letter-spacing: 1.5px;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .welcome h2 {
+            margin: 0 0 8px;
+            font-size: 24px;
+            color: #F8FAFC;
+        }
+
+        .welcome p {
+            color: #94A3B8;
+            font-size: 14px;
+            line-height: 1.55;
+            margin-bottom: 18px;
+        }
+
+        .btn-glow {
+            display: inline-block;
+            background: linear-gradient(135deg, #2DD4BF, #0EA5E9);
+            color: #06090F;
+            padding: 13px 22px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 800;
+            font-size: 14px;
+            box-shadow: 0 0 22px rgba(45, 212, 191, 0.35);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .btn-glow:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 0 32px rgba(45, 212, 191, 0.6);
+        }
+
+        /* FLOATING SVG SHIELD + ORBIT RINGS */
+        .hero-figure {
+            position: relative;
+            width: 170px;
+            height: 170px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            animation: floatY 4.5s ease-in-out infinite;
+        }
+
+        .hero-figure svg {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 0 18px rgba(45, 212, 191, 0.45));
+        }
+
+        .orbit-ring {
+            transform-origin: 90px 90px;
+            animation: spin 12s linear infinite;
+        }
+
+        .orbit-ring-reverse {
+            transform-origin: 90px 90px;
+            animation: spinReverse 9s linear infinite;
+        }
+
+        @keyframes floatY {
+            0%, 100% { transform: translateY(0px); }
+            50%      { transform: translateY(-10px); }
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to   { transform: rotate(360deg); }
+        }
+
+        @keyframes spinReverse {
+            from { transform: rotate(360deg); }
+            to   { transform: rotate(0deg); }
+        }
+
+        /* STATISTICS GRID WITH 3D TILT + SPOTLIGHT */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 26px;
+        }
+
+        .tilt-card {
+            position: relative;
+            overflow: hidden;
+            transform-style: preserve-3d;
+            transition: transform 0.18s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .tilt-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(
+                280px circle at var(--mx, 50%) var(--my, 50%),
+                rgba(45, 212, 191, 0.14),
+                transparent 65%
+            );
+            opacity: 0;
+            transition: opacity 0.25s ease;
+            pointer-events: none;
+        }
+
+        .tilt-card:hover::before {
+            opacity: 1;
+        }
+
+        .stat-card {
+            background: rgba(15, 22, 34, 0.78);
+            backdrop-filter: blur(12px);
+            padding: 22px;
+            border-radius: 16px;
+            border: 1px solid rgba(148, 163, 184, 0.16);
+        }
+
+        .stat-card:hover {
+            border-color: rgba(45, 212, 191, 0.55);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5), 0 0 18px rgba(45, 212, 191, 0.12);
+        }
+
+        .stat-card p {
+            color: #94A3B8;
+            font-size: 12px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .stat-card h2 {
+            font-size: 32px;
+            margin-top: 10px;
+            font-weight: 800;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+
+        .teal   { color: #2DD4BF; }
+        .violet { color: #A78BFA; }
+        .rose   { color: #FB7185; }
+        .amber  { color: #FBBF24; }
+
+        /* CONTENT GRID */
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1.25fr 1fr;
+            gap: 20px;
+        }
+
+        .card {
+            background: rgba(15, 22, 34, 0.78);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            padding: 26px;
+            border-radius: 18px;
+            margin-bottom: 20px;
+        }
+
+        .card:hover {
+            border-color: rgba(139, 92, 246, 0.48);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+        }
+
+        .card h2 {
+            font-size: 18px;
+            margin-bottom: 8px;
+            color: #F8FAFC;
+        }
+
+        .description {
+            color: #94A3B8;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .field-label {
+            display: block;
+            font-size: 11px;
+            color: #94A3B8;
+            margin: 14px 0 6px;
+            font-weight: 700;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .link-box {
+            display: flex;
+            gap: 10px;
+            margin-top: 6px;
+        }
+
+        .link-box input {
+            min-width: 0;
+            flex: 1;
+            width: 100%;
+            background: #06090F;
+            color: #E2E8F0;
+            border: 1px solid rgba(45, 212, 191, 0.28);
+            padding: 12px 14px;
+            border-radius: 9px;
+            font-size: 13px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            outline: none;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 9px;
+            padding: 12px 18px;
+            font-weight: 700;
+            transition: all 0.2s ease;
+        }
+
+        .copy-button {
+            background: #8B5CF6;
+            color: #F8FAFC;
+            box-shadow: 0 0 14px rgba(139, 92, 246, 0.35);
+            white-space: nowrap;
+        }
+
+        .copy-button:hover {
+            background: #7C3AED;
+            transform: translateY(-1px);
+        }
+
+        .copy-button.copied {
+            background: #10B981;
+            color: #06090F;
+            box-shadow: 0 0 18px rgba(16, 185, 129, 0.5);
+        }
+
+        .end-button {
+            background: rgba(244, 63, 94, 0.14);
+            color: #FDA4AF;
+            border: 1px solid rgba(244, 63, 94, 0.35);
+            margin-top: 18px;
+            width: 100%;
+        }
+
+        .end-button:hover {
+            background: rgba(244, 63, 94, 0.24);
+        }
+
+        /* QR SCANNER BEAM */
+        .qr {
+            text-align: center;
+            margin-top: 24px;
+            padding: 18px;
+            background: rgba(6, 9, 15, 0.65);
+            border: 1px solid rgba(45, 212, 191, 0.22);
+            border-radius: 14px;
+        }
+
+        .qr h3 {
+            font-size: 14px;
+            margin-bottom: 12px;
+            color: #2DD4BF;
+        }
+
+        .qr-frame {
+            position: relative;
+            display: inline-block;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 0 24px rgba(45, 212, 191, 0.24);
+        }
+
+        .qr-frame img {
+            display: block;
+            width: 175px;
+            max-width: 100%;
+            background: #FFFFFF;
+            padding: 10px;
+        }
+
+        .scan-line {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #2DD4BF, transparent);
+            box-shadow: 0 0 12px #2DD4BF;
+            animation: scan 2.6s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes scan {
+            0%   { top: 4%; opacity: 0.9; }
+            50%  { top: 92%; opacity: 0.9; }
+            100% { top: 4%; opacity: 0.9; }
+        }
+
+        .qr p {
+            color: #94A3B8;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        .participant {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(6, 9, 15, 0.72);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+            padding: 14px 16px;
+            border-radius: 12px;
+            margin-top: 12px;
+            font-size: 13px;
+            gap: 8px;
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+
+        .participant:hover {
+            transform: translateX(4px);
+            border-color: rgba(45, 212, 191, 0.45);
+        }
+
+        .registered {
+            color: #34D399;
+            font-weight: 700;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 12px;
+        }
+
+        .waiting {
+            color: #64748B;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 12px;
+        }
+
+        .studio-button {
+            display: block;
+            text-decoration: none;
+            text-align: center;
+            background: linear-gradient(135deg, #2DD4BF, #8B5CF6);
+            color: #06090F;
+            padding: 14px;
+            border-radius: 10px;
+            font-weight: 800;
+            margin-top: 18px;
+            box-shadow: 0 0 20px rgba(45, 212, 191, 0.25);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .studio-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px rgba(139, 92, 246, 0.45);
+        }
+
+        @media (max-width: 960px) {
+            .stats { grid-template-columns: repeat(2, 1fr); }
+            .content-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 680px) {
+            .layout { display: block; }
+            .sidebar { position: relative; width: 100%; height: auto; }
+            .main { margin-left: 0; width: 100%; padding: 18px; }
+            .stats { grid-template-columns: 1fr; }
+            .hero-figure { width: 130px; height: 130px; }
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- FLOATING AMBIENT ORBS -->
+<div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+</div>
+
+<div class="layout">
+
+    <aside class="sidebar">
+        <a href="/settings" class="profile-box" title="Settings">
+            <div class="avatar">{{ username[0]|upper }}</div>
+            <div class="profile-name">{{ username }}</div>
+        </a>
+
+        <div class="logo">🛡️ Consent<span>Cam</span></div>
+
+        <p class="menu-title">// NAVIGATION</p>
+
+        <a href="/dashboard" class="nav-link active">⌂ Dashboard</a>
+        <a href="/camera" class="nav-link">🎥 Record Videos & Link</a>
+        <a href="/recordings" class="nav-link">🎞️ Recorded Videos</a>
+        <a href="/blocked_words" class="nav-link">🔇 Block Words (Audio)</a>
+        <a href="/hide_words" class="nav-link">🔤 Hide Words (Lens Blur)</a>
+        <a href="/settings" class="nav-link">⚙️ Settings</a>
+
+        <div class="sidebar-bottom">
+            <a href="/logout" class="logout-link">Log Out</a>
+        </div>
+    </aside>
+
+    <main class="main">
+        <div class="topbar">
+            <div>
+                <h1>Dashboard</h1>
+                <p>Welcome back, {{ username }}. Real-time privacy controls are standing by.</p>
+            </div>
+            <div class="status">
+                <span class="pulse-dot"></span>
+                PRIVACY ENGINE ACTIVE
+            </div>
+        </div>
+
+        <div class="welcome tilt-card">
+            <div class="welcome-left">
+                <div class="eyebrow">// LIVE PRIVACY CONSOLE</div>
+                <h2>ConsentCam Privacy Studio</h2>
+                <p>Record protected videos with consent links, real-time face blurring, lens text hiding, and live audio filtering.</p>
+                <a href="/camera" class="btn-glow">🎥 Record Videos & Link</a>
+            </div>
+
+            <!-- HOVERING ANIMATED SHIELD & ORBITAL RINGS -->
+            <div class="hero-figure" aria-hidden="true">
+                <svg viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="shieldGrad" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#2DD4BF"/>
+                            <stop offset="100%" stop-color="#8B5CF6"/>
+                        </linearGradient>
+                    </defs>
+                    <g class="orbit-ring">
+                        <circle cx="90" cy="90" r="78" stroke="#2DD4BF" stroke-opacity="0.32" stroke-width="1.5" stroke-dasharray="10 8"/>
+                        <circle cx="90" cy="12" r="4.5" fill="#2DD4BF"/>
+                    </g>
+                    <g class="orbit-ring-reverse">
+                        <circle cx="90" cy="90" r="60" stroke="#8B5CF6" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="6 10"/>
+                        <circle cx="150" cy="90" r="4" fill="#A78BFA"/>
+                    </g>
+                    <path d="M90 38L126 53V86C126 112 110 132 90 142C70 132 54 112 54 86V53L90 38Z"
+                          fill="rgba(15, 23, 42, 0.85)" stroke="url(#shieldGrad)" stroke-width="3"/>
+                    <circle cx="90" cy="86" r="15" stroke="#2DD4BF" stroke-width="2.5"/>
+                    <circle cx="90" cy="86" r="5" fill="#2DD4BF"/>
+                </svg>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card tilt-card">
+                <p>Total Sessions</p>
+                <h2 class="violet count-up" data-target="{{ stats.total_sessions|default(0) }}">0</h2>
+            </div>
+            <div class="stat-card tilt-card">
+                <p>Consented Participants</p>
+                <h2 class="teal count-up" data-target="{{ stats.consented|default(0) }}">0</h2>
+            </div>
+            <div class="stat-card tilt-card">
+                <p>Pending Participants</p>
+                <h2 class="amber count-up" data-target="{{ stats.pending|default(0) }}">0</h2>
+            </div>
+            <div class="stat-card tilt-card">
+                <p>Declined Participants</p>
+                <h2 class="rose count-up" data-target="{{ stats.declined|default(0) }}">0</h2>
+            </div>
+            <div class="stat-card tilt-card">
+                <p>Withdrawn Participants</p>
+                <h2 class="rose count-up" data-target="{{ stats.withdrawn|default(0) }}">0</h2>
+            </div>
+            <div class="stat-card tilt-card">
+                <p>Recorded Videos</p>
+                <h2 class="violet count-up" data-target="{{ video_count|default(0) }}">0</h2>
+            </div>
+        </div>
+
+        <div class="content-grid">
+            <div>
+                <section class="card tilt-card">
+                    <h2>Active Consent Link</h2>
+                    {% if link %}
+                        <p class="description">Share this link or QR code so participants can verify their face and choose consent.</p>
+                        <span class="field-label">Participant Consent Link</span>
+                        <div class="link-box">
+                            <input type="text" value="{{ link }}" readonly id="consentLink">
+                            <button type="button" class="copy-button" onclick="copyField('consentLink', this)">Copy Link</button>
+                        </div>
+                        {% if qr_path %}
+                        <div class="qr">
+                            <h3>Scan to Give Consent</h3>
+                            <div class="qr-frame">
+                                <img src="/{{ qr_path }}" alt="Consent QR Code">
+                                <div class="scan-line"></div>
+                            </div>
+                            <p>Scan with a phone camera to open the consent portal.</p>
+                        </div>
+                        {% endif %}
+                        <form method="POST" action="/end_session/{{ token }}">
+                            <button type="submit" class="end-button">End This Session</button>
+                        </form>
+                    {% else %}
+                        <p class="description">No active session link right now.</p>
+                    {% endif %}
+                </section>
+            </div>
+
+            <div>
+                <section class="card tilt-card">
+                    <h2>Active Face Registrations</h2>
+                    <p class="description">Temporary face templates active in memory for the current session.</p>
+                    {% if participant_count|default(0)|int == 0 %}
+                        <div class="participant">
+                            <span>No active face templates in memory</span>
+                            <span class="waiting">ALL BLURRED</span>
+                        </div>
+                    {% else %}
+                        {% for i in range(participant_count|default(0)|int) %}
+                            <div class="participant">
+                                <span>Approved Participant {{ i + 1 }}</span>
+                                <span class="registered">● VERIFIED</span>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                    <a href="/camera" class="studio-button">Open Record Videos & Link Studio →</a>
+                </section>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    // Copy button animation
+    function copyField(elementId, btn) {
+        const input = document.getElementById(elementId);
+        const showCopied = () => {
+            const original = btn.textContent;
+            btn.textContent = "✓ Copied!";
+            btn.classList.add("copied");
+            setTimeout(() => {
+                btn.textContent = original;
+                btn.classList.remove("copied");
+            }, 1800);
+        };
+
+        navigator.clipboard.writeText(input.value)
+            .then(showCopied)
+            .catch(() => {
+                input.select();
+                document.execCommand("copy");
+                showCopied();
+            });
+    }
+
+    // Interactive 3D tilt + spotlight glow on mouse hover
+    document.querySelectorAll(".tilt-card").forEach((card) => {
+        card.addEventListener("mousemove", (e) => {
+            const rect = card.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            card.style.setProperty("--mx", `${x}px`);
+            card.style.setProperty("--my", `${y}px`);
+
+            const rotateX = ((y / rect.height) - 0.5) * -5;
+            const rotateY = ((x / rect.width) - 0.5) * 5;
+            card.style.transform = `perspective(900px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-2px)`;
+        });
+
+        card.addEventListener("mouseleave", () => {
+            card.style.transform = "perspective(900px) rotateX(0deg) rotateY(0deg) translateY(0px)";
+        });
+    });
+
+    // Animated stat count-up
+    document.querySelectorAll(".count-up").forEach((el) => {
+        const target = parseInt(el.dataset.target || "0", 10);
+        if (target <= 0) {
+            el.textContent = "0";
+            return;
+        }
+        let current = 0;
+        const duration = 700;
+        const stepTime = 20;
+        const increment = Math.max(1, Math.ceil(target / (duration / stepTime)));
+        const timer = setInterval(() => {
+            current += increment;
+            if (current >= target) {
+                el.textContent = target;
+                clearInterval(timer);
+            } else {
+                el.textContent = current;
+            }
+        }, stepTime);
+    });
+</script>
+
+</body>
+</html>
