@@ -1,12 +1,10 @@
 import os
-import cv2
 import time
 import uuid
 import base64
 import socket
 import secrets
 import qrcode
-import numpy as np
 from urllib.parse import urlparse
 from flask import (
     Flask, render_template, Response, request,
@@ -15,8 +13,15 @@ from flask import (
 from werkzeug.security import generate_password_hash, check_password_hash
 
 import database
-from face_engine import FaceEngine
-from camera import Camera
+
+CLOUD_MODE = os.environ.get("CONSENTCAM_CLOUD", "0") == "1"
+
+# Camera and face-recognition dependencies are loaded only on the local computer.
+if not CLOUD_MODE:
+    import cv2
+    import numpy as np
+    from face_engine import FaceEngine
+    from camera import Camera
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("CONSENTCAM_SECRET_KEY") or secrets.token_hex(32)
@@ -40,8 +45,12 @@ PRESET_GIFS = [
 ALLOWED_AVATARS = {"cat", "fox", "robot", "shield", "spark"}
 ALLOWED_THEMES = {"dark", "light", "neon", "warm"}
 
-face_engine = FaceEngine()
-camera = Camera(face_engine, consented_faces, consented_names)
+if CLOUD_MODE:
+    face_engine = None
+    camera = None
+else:
+    face_engine = FaceEngine()
+    camera = Camera(face_engine, consented_faces, consented_names)
 
 
 def get_local_ip():
@@ -111,10 +120,17 @@ def sync_recordings(user_id):
 def sync_camera_filters(user_id):
     blocked = [row[1] for row in database.get_blocked_words(user_id)]
     hidden = [row[1] for row in database.get_hidden_words(user_id)]
-    with camera.lock:
-        camera.active_blocked_words = blocked
-        camera.active_hidden_words = hidden
+    if camera is not None:
+        with camera.lock:
+            camera.active_blocked_words = blocked
+            camera.active_hidden_words = hidden
     return blocked, hidden
+
+
+def public_base_url():
+    """Return the public Render URL when configured, otherwise the local request URL."""
+    configured = (os.environ.get("CONSENTCAM_BASE_URL") or "").strip().rstrip("/")
+    return configured or request.url_root.rstrip("/")
 
 
 def format_size(filepath):
@@ -265,11 +281,16 @@ def dashboard():
     if token not in consents:
         consents[token] = False
 
-    local_ip = get_local_ip()
-    port = request.environ.get("SERVER_PORT", "5000")
-    scheme = "https" if (os.path.exists("consentcam-cert.pem") and os.path.exists("consentcam-key.pem")) else request.scheme
-    link = f"{scheme}://{local_ip}:{port}/consent/{token}"
-    live_link = f"{scheme}://{local_ip}:{port}/live/{token}"
+    if CLOUD_MODE:
+        base_url = public_base_url()
+        link = f"{base_url}/consent/{token}"
+        live_link = f"{base_url}/live/{token}"
+    else:
+        local_ip = get_local_ip()
+        port = request.environ.get("SERVER_PORT", "5000")
+        scheme = "https" if (os.path.exists("consentcam-cert.pem") and os.path.exists("consentcam-key.pem")) else request.scheme
+        link = f"{scheme}://{local_ip}:{port}/consent/{token}"
+        live_link = f"{scheme}://{local_ip}:{port}/live/{token}"
     qr_path = save_qr_image(link, token)
 
     sync_recordings(user_id)
@@ -291,8 +312,8 @@ def dashboard():
         visibility=visibility,
         avatar=prefs["avatar"],
         theme=prefs["theme"],
-        text_blur_enabled=camera.text_blur_enabled,
-        front_camera_mirrored=camera.front_camera_mirrored,
+        text_blur_enabled=(camera.text_blur_enabled if camera is not None else False),
+        front_camera_mirrored=(camera.front_camera_mirrored if camera is not None else True),
         blocked_words_count=len(blocked_words_list),
         hidden_words_count=len(hidden_words_list),
     )
@@ -363,6 +384,8 @@ def create_live():
         session_mode = request.form.get("session_mode", "live_and_record")
         if session_mode not in ("live_and_record", "live_only", "record_only"):
             session_mode = "live_and_record"
+        if CLOUD_MODE:
+            session_mode = "live_only"
 
         avatar = request.form.get("avatar", prefs["avatar"])
         theme = request.form.get("theme", prefs["theme"])
@@ -388,7 +411,7 @@ def create_live():
         )
         consents[token] = False
 
-        if session_mode in ("live_and_record", "record_only"):
+        if camera is not None and session_mode in ("live_and_record", "record_only"):
             camera.start_recording(blocked_words=blocked_words, censor_mode=session.get("censor_mode", "bleep"))
 
         if session_mode == "record_only":
@@ -501,6 +524,9 @@ def toggle_text_blur():
     if "user_id" not in session:
         return jsonify({"error": "Unauthorized"}), 401
 
+    if camera is None:
+        return jsonify({"error": "The camera is available when ConsentCam runs locally on your computer."}), 503
+
     data = request.get_json(silent=True) or request.form
     with camera.lock:
         if "enabled" in data:
@@ -547,6 +573,8 @@ def update_preferences():
 def camera_page():
     if "user_id" not in session:
         return redirect(url_for("login"))
+    if camera is None:
+        return "The live camera and recording features run on your local computer, not on the Render website.", 503
 
     user_id = session["user_id"]
     prefs = database.get_host_preferences(user_id)
@@ -562,11 +590,16 @@ def camera_page():
         stream_name = "ConsentCam Live"
         visibility = "private"
 
-    local_ip = get_local_ip()
-    port = request.environ.get("SERVER_PORT", "5000")
-    scheme = "https" if (os.path.exists("consentcam-cert.pem") and os.path.exists("consentcam-key.pem")) else request.scheme
-    link = f"{scheme}://{local_ip}:{port}/consent/{token}"
-    live_link = f"{scheme}://{local_ip}:{port}/live/{token}"
+    if CLOUD_MODE:
+        base_url = public_base_url()
+        link = f"{base_url}/consent/{token}"
+        live_link = f"{base_url}/live/{token}"
+    else:
+        local_ip = get_local_ip()
+        port = request.environ.get("SERVER_PORT", "5000")
+        scheme = "https" if (os.path.exists("consentcam-cert.pem") and os.path.exists("consentcam-key.pem")) else request.scheme
+        link = f"{scheme}://{local_ip}:{port}/consent/{token}"
+        live_link = f"{scheme}://{local_ip}:{port}/live/{token}"
     qr_path = save_qr_image(link, token)
 
     return render_template(
@@ -588,6 +621,8 @@ def camera_page():
 
 @app.route("/video_feed")
 def video_feed():
+    if camera is None:
+        return "Camera is available in local mode only.", 503
     if "user_id" in session:
         sync_camera_filters(session["user_id"])
     return Response(
@@ -600,6 +635,8 @@ def video_feed():
 def start_recording():
     if "user_id" not in session:
         return "Unauthorized", 401
+    if camera is None:
+        return "Recording is available when ConsentCam runs locally on your computer.", 503
     blocked_words, _ = sync_camera_filters(session["user_id"])
     censor_mode = session.get("censor_mode", "bleep")
     success, filepath = camera.start_recording(blocked_words=blocked_words, censor_mode=censor_mode)
@@ -612,6 +649,8 @@ def start_recording():
 def stop_recording():
     if "user_id" not in session:
         return "Unauthorized", 401
+    if camera is None:
+        return "Recording is available when ConsentCam runs locally on your computer.", 503
     filepath = camera.stop_recording()
     print("[RECORDING] stop_recording returned:", filepath)
     if filepath and os.path.exists(filepath):
@@ -678,6 +717,8 @@ def consent(token):
 
 @app.route("/register_face", methods=["POST"])
 def register_face():
+    if face_engine is None:
+        return "Face registration is available when ConsentCam runs locally with its face models.", 503
     token = request.form.get("token")
     display_name = clean_display_name(request.form.get("display_name"))
 
@@ -790,7 +831,7 @@ def delete_recording(rec_id):
     if "user_id" not in session:
         return redirect(url_for("login"))
     rec = database.get_recording_by_id(rec_id)
-    if rec and rec[1] != session["user_id"]:
+    if rec and rec[1] == session["user_id"]:
         filepath = os.path.join("recordings", rec[2])
         if os.path.exists(filepath):
             os.remove(filepath)
@@ -822,8 +863,9 @@ def blocked_words():
         if action == "set_mode":
             mode = request.form.get("censor_mode", "bleep")
             session["censor_mode"] = mode if mode in ("bleep", "silence") else "bleep"
-            with camera.lock:
-                camera.censor_mode = session["censor_mode"]
+            if camera is not None:
+                with camera.lock:
+                    camera.censor_mode = session["censor_mode"]
             message = f"Audio censor mode set to '{session['censor_mode'].title()}'."
         else:
             raw_input = request.form.get("word", "").strip()
@@ -841,7 +883,7 @@ def blocked_words():
         username=session.get("username", "Host"),
         words=words,
         censor_mode=session.get("censor_mode", "bleep"),
-        filter_ready=(camera.whisper_model is not None),
+        filter_ready=(camera.whisper_model is not None if camera is not None else False),
         message=message,
         error=error
     )
@@ -870,10 +912,13 @@ def hide_words():
     if request.method == "POST":
         action = request.form.get("action", "add")
         if action == "toggle_text_blur":
-            with camera.lock:
-                camera.text_blur_enabled = request.form.get("text_blur_enabled") == "1"
-                camera.front_camera_mirrored = request.form.get("front_camera_mirrored") == "1"
-            message = "Camera lens blur settings updated."
+            if camera is not None:
+                with camera.lock:
+                    camera.text_blur_enabled = request.form.get("text_blur_enabled") == "1"
+                    camera.front_camera_mirrored = request.form.get("front_camera_mirrored") == "1"
+                message = "Camera lens blur settings updated."
+            else:
+                message = "Camera lens settings are available in local mode. Your word list was not changed."
         else:
             raw_input = request.form.get("word", "").strip()
             if raw_input:
@@ -889,9 +934,9 @@ def hide_words():
         "hide_words.html",
         username=session.get("username", "Host"),
         words=words,
-        ocr_ready=camera.text_blurrer.ready,
-        text_blur_enabled=camera.text_blur_enabled,
-        front_camera_mirrored=camera.front_camera_mirrored,
+        ocr_ready=(camera.text_blurrer.ready if camera is not None else False),
+        text_blur_enabled=(camera.text_blur_enabled if camera is not None else False),
+        front_camera_mirrored=(camera.front_camera_mirrored if camera is not None else True),
         message=message,
         error=error
     )
