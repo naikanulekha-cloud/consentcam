@@ -574,7 +574,15 @@ def camera_page():
     if "user_id" not in session:
         return redirect(url_for("login"))
     if camera is None:
-        return "The live camera and recording features run on your local computer, not on the Render website.", 503
+        if CLOUD_MODE:
+            latest = database.get_latest_session_for_host(session["user_id"])
+            token = latest[1] if latest and latest[3] == "active" else None
+            return render_template(
+                "browser_camera.html",
+                username=session.get("username", "Host"),
+                token=token,
+            )
+        return "The live camera and recording features are unavailable in this mode.", 503
 
     user_id = session["user_id"]
     prefs = database.get_host_preferences(user_id)
