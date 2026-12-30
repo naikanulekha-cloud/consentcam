@@ -28,7 +28,7 @@ header { position: relative; z-index: 10; height: 66px; padding: 0 26px; display
 .studio-title p { color: #94A3B8; font-size: 14px; }
 .camera { position: relative; width: 100%; height: 470px; background: #000; border-radius: 20px; overflow: hidden; border: 1px solid rgba(45, 212, 191, 0.28); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55); transition: border-color 0.3s, box-shadow 0.3s; }
 .camera.is-recording { border-color: #F43F5E; box-shadow: 0 0 28px rgba(244, 63, 94, 0.45); }
-#preview { width: 100%; height: 100%; object-fit: cover; }
+#preview {     display: none; }  #blurCanvas {     position: absolute;     inset: 0;     width: 100%;     height: 100%;     object-fit: cover;     background: #000; }
 .top-info { position: absolute; top: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center; z-index: 2; gap: 8px; }
 .pill { background: rgba(6, 9, 15, 0.82); backdrop-filter: blur(8px); border: 1px solid rgba(45, 212, 191, 0.28); padding: 7px 13px; border-radius: 999px; font-size: 11px; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .rec-dot { display: inline-block; width: 9px; height: 9px; background: #F43F5E; border-radius: 50%; margin-right: 6px; animation: pulse 1s infinite; }
@@ -72,7 +72,7 @@ header { position: relative; z-index: 10; height: 66px; padding: 0 26px; display
             <p>Unconsented faces and blocked words blur automatically.</p>
         </div>
         <div class="camera" id="cameraBox">
-            <img id="preview" src="/video_feed" alt="ConsentCam live preview">
+            <video id="preview" autoplay playsinline muted></video> <canvas id="blurCanvas"></canvas>
             <div class="top-info">
                 <div class="pill" id="recStatus">{{ '● REC' if is_recording else 'CAMERA READY' }}</div>
                 <div class="pill" id="textBlurPill">TEXT BLUR: {{ 'ON' if text_blur_enabled else 'OFF' }}</div>
@@ -137,12 +137,51 @@ async function toggleStudioTextBlur() {
         document.getElementById("textBlurPill").textContent = `TEXT BLUR: ${textBlurOn ? "ON" : "OFF"}`;
     }
 }
+let cameraStream = null;
+let mediaRecorder = null;
+let recordedChunks = [];
+
+async function startCamera() {
+    const preview = document.getElementById("preview");
+    try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "user" },
+            audio: true
+        });
+        preview.srcObject = cameraStream;
+        message.textContent = "Camera connected. Starting privacy protection...";
+    } catch (err) {
+        message.textContent = "Camera access failed. Allow camera and microphone access, then reload. " + err.message;
+    }
+}
+
 async function startRecording() {
     if (isRecording) return;
+    if (!cameraStream) {
+        message.textContent = "Camera is not ready. Allow camera access first.";
+        return;
+    }
     try {
-        const response = await fetch("/start_recording", { method: "POST" });
-        const text = await response.text();
-        if (!response.ok) { message.textContent = "Error: " + text; return; }
+        recordedChunks = [];
+        const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus")
+            ? "video/webm;codecs=vp9,opus" : "video/webm";
+        mediaRecorder = new MediaRecorder(cameraStream, { mimeType });
+        mediaRecorder.ondataavailable = event => {
+            if (event.data && event.data.size) recordedChunks.push(event.data);
+        };
+        mediaRecorder.onstop = () => {
+            const blob = new Blob(recordedChunks, { type: "video/webm" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `consentcam_${new Date().toISOString().replace(/[:.]/g, "-")}.webm`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            message.textContent = "Recording downloaded to your device. It has not been uploaded to the server.";
+        };
+        mediaRecorder.start();
         isRecording = true; seconds = 0; timer.textContent = "00:00";
         timerInterval = setInterval(() => {
             seconds++;
@@ -151,25 +190,122 @@ async function startRecording() {
         startBtn.disabled = true; stopBtn.disabled = false;
         recordBtn.classList.add("recording"); cameraBox.classList.add("is-recording");
         recStatus.innerHTML = '<span class="rec-dot"></span> REC';
-        message.textContent = text;
+        message.textContent = "Recording in this browser. Stop to download the video.";
     } catch (err) { message.textContent = "Could not start recording: " + err.message; }
 }
+
 async function stopRecording() {
     if (!isRecording) return;
-    try {
-        const response = await fetch("/stop_recording", { method: "POST" });
-        const text = await response.text();
-        isRecording = false; clearInterval(timerInterval);
-        startBtn.disabled = false; stopBtn.disabled = true;
-        recordBtn.classList.remove("recording"); cameraBox.classList.remove("is-recording");
-        recStatus.textContent = "CAMERA READY";
-        message.innerHTML = `${text} <a href="/recordings" style="color:#A78BFA; margin-left:8px;">View Recorded Videos →</a>`;
-    } catch (err) { message.textContent = "Could not stop recording: " + err.message; }
+    isRecording = false;
+    clearInterval(timerInterval);
+    startBtn.disabled = false; stopBtn.disabled = true;
+    recordBtn.classList.remove("recording"); cameraBox.classList.remove("is-recording");
+    recStatus.textContent = "CAMERA READY";
+    if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
 }
-if (isRecording) { startBtn.disabled = true; stopBtn.disabled = false; recordBtn.classList.add("recording"); cameraBox.classList.add("is-recording"); }
+isRecording = false;
+startBtn.disabled = false;
+stopBtn.disabled = true;
+startCamera();
 startBtn.addEventListener("click", startRecording);
 stopBtn.addEventListener("click", stopRecording);
 recordBtn.addEventListener("click", () => isRecording ? stopRecording() : startRecording());
+</script>
+
+    <script type="module">
+import {
+    FaceDetector,
+    FilesetResolver
+} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+
+const video = document.getElementById("preview");
+const canvas = document.getElementById("blurCanvas");
+const ctx = canvas.getContext("2d");
+
+let detector;
+
+async function initializeFaceDetection() {
+    try {
+        const vision = await FilesetResolver.forVisionTasks(
+            "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+        );
+
+        detector = await FaceDetector.createFromOptions(vision, {
+            baseOptions: {
+                modelAssetPath:
+                    "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite"
+            },
+            runningMode: "VIDEO"
+        });
+
+        detectFaces();
+    } catch (error) {
+        console.error("Face detection error:", error);
+        document.getElementById("message").textContent =     "Face detection could not start: " + error.message;
+    }
+}
+
+function detectFaces() {
+    if (!detector || video.readyState < 2) {
+        requestAnimationFrame(detectFaces);
+        return;
+    }
+
+    const width = video.videoWidth;
+    const height = video.videoHeight;
+
+    if (!width || !height) {
+        requestAnimationFrame(detectFaces);
+        return;
+    }
+
+    canvas.width = width;
+    canvas.height = height;
+
+    const temp = document.createElement("canvas");
+    temp.width = width;
+    temp.height = height;
+
+    const tempCtx = temp.getContext("2d");
+    tempCtx.drawImage(video, 0, 0, width, height);
+
+    ctx.save();
+    ctx.translate(width, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(temp, 0, 0);
+    ctx.restore();
+
+    const results = detector.detectForVideo(video, performance.now());
+    console.log("Faces detected:", results.detections.length);
+
+    for (const detection of results.detections) {
+        const box = detection.boundingBox;
+
+        const x = width - (box.originX + box.width);
+        const y = box.originY;
+
+        ctx.save();
+        ctx.filter = "blur(25px)";
+        ctx.drawImage(
+            temp,
+            box.originX,
+            y,
+            box.width,
+            box.height,
+            x - 10,
+            y - 10,
+            box.width + 20,
+            box.height + 20
+        );
+        ctx.restore();
+    }
+
+    requestAnimationFrame(detectFaces);
+}
+
+initializeFaceDetection();
+
+        console.log("MediaPipe face detection started");
 </script>
 </body>
 </html>

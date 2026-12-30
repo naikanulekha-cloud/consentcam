@@ -40,8 +40,12 @@ PRESET_GIFS = [
 ALLOWED_AVATARS = {"cat", "fox", "robot", "shield", "spark"}
 ALLOWED_THEMES = {"dark", "light", "neon", "warm"}
 
-face_engine = FaceEngine()
-camera = Camera(face_engine, consented_faces, consented_names)
+if os.environ.get("CONSENTCAM_CLOUD") == "1":
+    face_engine = None
+    camera = None
+else:
+    face_engine = FaceEngine()
+    camera = Camera(face_engine, consented_faces, consented_names)
 
 
 def get_local_ip():
