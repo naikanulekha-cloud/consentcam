@@ -1,7 +1,8 @@
+import os
 import sqlite3
 import uuid
 
-DB_PATH = "consentcam.db"
+DB_PATH = os.environ.get("CONSENTCAM_DB_PATH", "consentcam.db")
 
 
 def get_connection():

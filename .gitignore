@@ -1,23 +1,11 @@
-.venv/
 __pycache__/
-*.pyc
-
-# Private database
-consentcam.db
-*.db
-
-# Recordings
-recordings/
-
-# Private certificates
-*.pem
-*.key
-
-# Environment secrets
+*.py[cod]
+.venv/
 .env
 .env.*
-
-# Generated QR codes
+consentcam.db
+*.db
+recordings/
+*.pem
+*.key
 static/qr/
-consent_qr.png
-qr_*.png
