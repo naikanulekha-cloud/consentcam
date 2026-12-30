@@ -241,7 +241,7 @@ async function initializeFaceDetection() {
         detectFaces();
     } catch (error) {
         console.error("Face detection error:", error);
-        message.textContent = "Face detection could not start.";
+        document.getElementById("message").textContent =     "Face detection could not start: " + error.message;
     }
 }
 
